@@ -25,7 +25,7 @@ The connection between the two methods is the Feynman-Kac theorem: the Black-Sch
 ```text
 src/optionpricing/
   black_scholes.py   # Exact prices and Greeks
-  pde_solver.py      # Finite-difference PDE solver interfaces
+  pde_solver.py      # Explicit, implicit, and Crank-Nicolson PDE solvers
   monte_carlo.py     # Euler-Maruyama and antithetic simulation interfaces
 tests/               # Placeholder tests for future implementations
 notebooks/           # Experiments and visualizations

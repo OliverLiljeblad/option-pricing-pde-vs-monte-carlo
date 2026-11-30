@@ -1,4 +1,4 @@
-"""Finite-difference solver interfaces for the Black-Scholes PDE."""
+"""Finite-difference solvers for the Black-Scholes PDE."""
 
 from typing import Literal
 
@@ -6,6 +6,59 @@ import numpy as np
 
 
 OptionType = Literal["call", "put"]
+
+
+def _validate_inputs(
+    S: float,
+    K: float,
+    T: float,
+    sigma: float,
+    n_space: int,
+    n_time: int,
+    option_type: OptionType,
+    S_max: float | None,
+) -> float:
+    """Validate PDE inputs and return the selected upper asset boundary."""
+    if S <= 0:
+        raise ValueError("S must be positive.")
+    if K <= 0:
+        raise ValueError("K must be positive.")
+    if T < 0:
+        raise ValueError("T must be non-negative.")
+    if sigma < 0:
+        raise ValueError("sigma must be non-negative.")
+    if not isinstance(n_space, (int, np.integer)) or n_space < 2:
+        raise ValueError("n_space must be an integer greater than or equal to 2.")
+    if not isinstance(n_time, (int, np.integer)) or n_time < 1:
+        raise ValueError("n_time must be a positive integer.")
+    if option_type not in {"call", "put"}:
+        raise ValueError("option_type must be 'call' or 'put'.")
+
+    upper_boundary = max(2.0 * K, 2.0 * S) if S_max is None else S_max
+    if upper_boundary <= S:
+        raise ValueError("S_max must be greater than S.")
+    return float(upper_boundary)
+
+
+def _payoff(asset_grid: np.ndarray, K: float, option_type: OptionType) -> np.ndarray:
+    """Return the European payoff at maturity on the asset grid."""
+    if option_type == "call":
+        return np.maximum(asset_grid - K, 0.0)
+    return np.maximum(K - asset_grid, 0.0)
+
+
+def _boundary_values(
+    tau: float,
+    S_max: float,
+    K: float,
+    r: float,
+    option_type: OptionType,
+) -> tuple[float, float]:
+    """Return lower and upper boundary values at time-to-maturity tau."""
+    discounted_strike = K * np.exp(-r * tau)
+    if option_type == "call":
+        return 0.0, S_max - discounted_strike
+    return discounted_strike, 0.0
 
 
 def solve_explicit(
@@ -17,7 +70,8 @@ def solve_explicit(
     n_space: int,
     n_time: int,
     option_type: OptionType = "call",
-) -> np.ndarray:
+    S_max: float | None = None,
+) -> float:
     """Solve the Black-Scholes PDE with an explicit finite-difference scheme.
 
     Parameters
@@ -42,15 +96,51 @@ def solve_explicit(
     Returns
     -------
     numpy.ndarray
-        The finite-difference solution on the asset-price and time grid.
+        The interpolated option price at the current asset price S.
 
     Notes
     -----
     The PDE is V_t + r S V_S + 0.5 sigma^2 S^2 V_SS - r V = 0.
     The explicit scheme computes each earlier-time value directly from
     values at the next time level and is subject to a stability condition.
+    The asset domain is [0, S_max], with S_max defaulting to the larger of
+    2K and 2S. The grid is uniform in the asset price and time.
     """
-    raise NotImplementedError
+    upper_boundary = _validate_inputs(
+        S, K, T, sigma, n_space, n_time, option_type, S_max
+    )
+    if T == 0:
+        return float(max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0))
+
+    dS = upper_boundary / n_space
+    dt = T / n_time
+    asset_grid = np.linspace(0.0, upper_boundary, n_space + 1)
+    values = _payoff(asset_grid, K, option_type)
+
+    # Work backward from maturity. At each step, the new values use only
+    # values from the later time level, so no linear system is required.
+    for time_index in range(1, n_time + 1):
+        tau = time_index * dt
+        previous_values = values
+        values = previous_values.copy()
+        interior_indices = np.arange(1, n_space)
+
+        diffusion = sigma**2 * interior_indices**2
+        drift = r * interior_indices
+        lower = 0.5 * dt * (diffusion - drift)
+        middle = 1.0 - dt * (diffusion + r)
+        upper = 0.5 * dt * (diffusion + drift)
+
+        values[1:-1] = (
+            lower * previous_values[:-2]
+            + middle * previous_values[1:-1]
+            + upper * previous_values[2:]
+        )
+        values[0], values[-1] = _boundary_values(
+            tau, upper_boundary, K, r, option_type
+        )
+
+    return float(np.interp(S, asset_grid, values))
 
 
 def solve_implicit(
@@ -62,6 +152,7 @@ def solve_implicit(
     n_space: int,
     n_time: int,
     option_type: OptionType = "call",
+    S_max: float | None = None,
 ) -> np.ndarray:
     """Solve the Black-Scholes PDE with an implicit finite-difference scheme.
 
@@ -106,6 +197,7 @@ def solve_crank_nicolson(
     n_space: int,
     n_time: int,
     option_type: OptionType = "call",
+    S_max: float | None = None,
 ) -> np.ndarray:
     """Solve the Black-Scholes PDE with the Crank-Nicolson scheme.
 
