@@ -45,11 +45,18 @@ price as the number of simulated paths increases:
 
 ![Monte Carlo convergence](figures/monte_carlo_convergence.png)
 
+The third visualization compares ordinary Monte Carlo with antithetic
+variates using the same total number of simulated paths:
+
+![Antithetic variance reduction](figures/antithetic_variance_reduction.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
 The convergence experiment is in
 [`notebooks/02_monte_carlo_convergence.ipynb`](notebooks/02_monte_carlo_convergence.ipynb).
-Both notebooks use fixed seeds so the examples are reproducible.
+The variance-reduction experiment is in
+[`notebooks/03_antithetic_variance_reduction.ipynb`](notebooks/03_antithetic_variance_reduction.ipynb).
+All notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
 
@@ -57,9 +64,8 @@ To run the notebook locally:
 jupyter lab
 ```
 
-Open either notebook from the `notebooks/` folder and run all cells. Future
-notebooks will add dedicated antithetic variance-reduction,
-accuracy-versus-runtime, and PDE visualizations.
+Open any notebook from the `notebooks/` folder and run all cells. Future
+notebooks will add accuracy-versus-runtime and PDE visualizations.
 
 ## Getting started
 
