@@ -12,8 +12,8 @@ dist/
 .ipynb_checkpoints/
 
 # Generated project outputs
-figures/*
-!figures/.gitkeep
+figures/*.csv
+figures/*.npy
 report/*
 !report/.gitkeep
 

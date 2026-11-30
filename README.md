@@ -33,6 +33,27 @@ figures/             # Generated figures
 report/              # Course report materials
 ```
 
+## Visuals
+
+The first visualization shows sample stock-price paths generated with the
+Euler-Maruyama Monte Carlo method:
+
+![Monte Carlo stock-price paths](figures/monte_carlo_paths.png)
+
+The notebook that creates this figure is
+[`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
+It uses a fixed random seed so the example is reproducible.
+
+To run the notebook locally:
+
+```bash
+jupyter lab
+```
+
+Open the notebook from the `notebooks/` folder and run all cells. Future
+notebooks will add Monte Carlo convergence, antithetic variance reduction,
+accuracy-versus-runtime comparisons, and PDE visualizations.
+
 ## Getting started
 
 Create and activate a virtual environment:
