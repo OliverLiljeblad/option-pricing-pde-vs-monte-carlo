@@ -40,9 +40,16 @@ Euler-Maruyama Monte Carlo method:
 
 ![Monte Carlo stock-price paths](figures/monte_carlo_paths.png)
 
+The second visualization shows convergence toward the exact Black-Scholes
+price as the number of simulated paths increases:
+
+![Monte Carlo convergence](figures/monte_carlo_convergence.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
-It uses a fixed random seed so the example is reproducible.
+The convergence experiment is in
+[`notebooks/02_monte_carlo_convergence.ipynb`](notebooks/02_monte_carlo_convergence.ipynb).
+Both notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
 
@@ -50,9 +57,9 @@ To run the notebook locally:
 jupyter lab
 ```
 
-Open the notebook from the `notebooks/` folder and run all cells. Future
-notebooks will add Monte Carlo convergence, antithetic variance reduction,
-accuracy-versus-runtime comparisons, and PDE visualizations.
+Open either notebook from the `notebooks/` folder and run all cells. Future
+notebooks will add dedicated antithetic variance-reduction,
+accuracy-versus-runtime, and PDE visualizations.
 
 ## Getting started
 
