@@ -60,6 +60,11 @@ stability limit by comparing coarse and refined time grids:
 
 ![Explicit PDE stability](figures/explicit_stability.png)
 
+The sixth visualization compares accuracy against runtime for several
+resolutions of each numerical method:
+
+![Accuracy versus runtime](figures/accuracy_vs_runtime.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
 The convergence experiment is in
@@ -70,6 +75,8 @@ The full method comparison is in
 [`notebooks/04_method_comparison.ipynb`](notebooks/04_method_comparison.ipynb).
 The explicit stability experiment is in
 [`notebooks/05_explicit_stability.ipynb`](notebooks/05_explicit_stability.ipynb).
+The accuracy-runtime experiment is in
+[`notebooks/06_accuracy_vs_runtime.ipynb`](notebooks/06_accuracy_vs_runtime.ipynb).
 All notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
@@ -79,8 +86,7 @@ jupyter lab
 ```
 
 Open any notebook from the `notebooks/` folder and run all cells. Future
-notebooks will add accuracy-versus-runtime, Greek, and S&P 500 case-study
-analyses.
+notebooks will add Greek and S&P 500 case-study analyses.
 
 ## Getting started
 
