@@ -65,6 +65,11 @@ resolutions of each numerical method:
 
 ![Accuracy versus runtime](figures/accuracy_vs_runtime.png)
 
+The seventh visualization compares numerical delta and gamma with the
+analytical Black-Scholes Greeks:
+
+![Numerical Greeks](figures/numerical_greeks.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
 The convergence experiment is in
@@ -77,6 +82,8 @@ The explicit stability experiment is in
 [`notebooks/05_explicit_stability.ipynb`](notebooks/05_explicit_stability.ipynb).
 The accuracy-runtime experiment is in
 [`notebooks/06_accuracy_vs_runtime.ipynb`](notebooks/06_accuracy_vs_runtime.ipynb).
+The numerical Greeks experiment is in
+[`notebooks/07_numerical_greeks.ipynb`](notebooks/07_numerical_greeks.ipynb).
 All notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
@@ -85,8 +92,8 @@ To run the notebook locally:
 jupyter lab
 ```
 
-Open any notebook from the `notebooks/` folder and run all cells. Future
-notebooks will add Greek and S&P 500 case-study analyses.
+Open any notebook from the `notebooks/` folder and run all cells. The
+remaining planned analysis is the S&P 500 case study and final report.
 
 ## Getting started
 
