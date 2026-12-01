@@ -27,6 +27,7 @@ src/optionpricing/
   black_scholes.py   # Exact prices and Greeks
   pde_solver.py      # Explicit, implicit, and Crank-Nicolson PDE solvers
   monte_carlo.py     # Euler-Maruyama and antithetic simulation interfaces
+data/                # Reproducible market-data snapshots
 tests/               # Placeholder tests for future implementations
 notebooks/           # Experiments and visualizations
 figures/             # Generated figures
@@ -75,6 +76,11 @@ prices, delta, and gamma:
 
 ![SPX case study](figures/spx_case_study.png)
 
+The ninth visualization runs a reproducible real-data-informed validation
+using a stored delayed Cboe SPX snapshot:
+
+![Real SPX validation](figures/real_spx_validation.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
 The convergence experiment is in
@@ -91,6 +97,8 @@ The numerical Greeks experiment is in
 [`notebooks/07_numerical_greeks.ipynb`](notebooks/07_numerical_greeks.ipynb).
 The illustrative SPX case study is in
 [`notebooks/08_spx_case_study.ipynb`](notebooks/08_spx_case_study.ipynb).
+The real-data validation is in
+[`notebooks/09_real_spx_validation.ipynb`](notebooks/09_real_spx_validation.ipynb).
 All notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
@@ -99,8 +107,10 @@ To run the notebook locally:
 jupyter lab
 ```
 
-Open any notebook from the `notebooks/` folder and run all cells. The
-remaining work is to assemble the written report from the completed analyses.
+Open any notebook from the `notebooks/` folder and run all cells. The real-data
+snapshot used by the final validation is stored in
+[`data/spx_snapshot.csv`](data/spx_snapshot.csv). The remaining work is to
+assemble the written report from the completed analyses.
 
 ## Getting started
 
