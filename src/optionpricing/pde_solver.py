@@ -3,6 +3,7 @@
 from typing import Literal
 
 import numpy as np
+from scipy.linalg import solve_banded
 
 
 OptionType = Literal["call", "put"]
@@ -112,7 +113,6 @@ def solve_explicit(
     if T == 0:
         return float(max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0))
 
-    dS = upper_boundary / n_space
     dt = T / n_time
     asset_grid = np.linspace(0.0, upper_boundary, n_space + 1)
     values = _payoff(asset_grid, K, option_type)
@@ -177,15 +177,54 @@ def solve_implicit(
 
     Returns
     -------
-    numpy.ndarray
-        The finite-difference solution on the asset-price and time grid.
+    float
+        The interpolated option price at the current asset price S.
 
     Notes
     -----
-    The implicit scheme solves a linear system at every time step for the
-    discretized PDE V_t + r S V_S + 0.5 sigma^2 S^2 V_SS - r V = 0.
+    The implicit scheme solves a tridiagonal linear system at every time step
+    for the discretized PDE V_t + r S V_S + 0.5 sigma^2 S^2 V_SS - r V = 0.
+    Unlike the explicit method, it is stable for large time steps, although
+    accuracy still depends on the spatial and temporal grid resolutions.
     """
-    raise NotImplementedError
+    upper_boundary = _validate_inputs(
+        S, K, T, sigma, n_space, n_time, option_type, S_max
+    )
+    if T == 0:
+        return float(max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0))
+
+    dt = T / n_time
+    asset_grid = np.linspace(0.0, upper_boundary, n_space + 1)
+    values = _payoff(asset_grid, K, option_type)
+    interior_indices = np.arange(1, n_space)
+    diffusion = sigma**2 * interior_indices**2
+    drift = r * interior_indices
+
+    lower = -0.5 * dt * (diffusion - drift)
+    diagonal = 1.0 + dt * (diffusion + r)
+    upper = -0.5 * dt * (diffusion + drift)
+
+    # solve_banded stores the three diagonals as:
+    # [upper diagonal, main diagonal, lower diagonal].
+    banded_matrix = np.zeros((3, n_space - 1))
+    banded_matrix[0, 1:] = upper[:-1]
+    banded_matrix[1, :] = diagonal
+    banded_matrix[2, :-1] = lower[1:]
+
+    for time_index in range(1, n_time + 1):
+        tau = time_index * dt
+        boundary_left, boundary_right = _boundary_values(
+            tau, upper_boundary, K, r, option_type
+        )
+        right_hand_side = values[1:-1].copy()
+        right_hand_side[0] -= lower[0] * boundary_left
+        right_hand_side[-1] -= upper[-1] * boundary_right
+        interior_values = solve_banded((1, 1), banded_matrix, right_hand_side)
+
+        values[1:-1] = interior_values
+        values[0], values[-1] = boundary_left, boundary_right
+
+    return float(np.interp(S, asset_grid, values))
 
 
 def solve_crank_nicolson(
