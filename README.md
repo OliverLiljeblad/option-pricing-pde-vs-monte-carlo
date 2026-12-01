@@ -55,6 +55,11 @@ exact Black-Scholes benchmark:
 
 ![Pricing method comparison](figures/method_comparison.png)
 
+The fifth visualization demonstrates the explicit finite-difference
+stability limit by comparing coarse and refined time grids:
+
+![Explicit PDE stability](figures/explicit_stability.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
 The convergence experiment is in
@@ -63,6 +68,8 @@ The variance-reduction experiment is in
 [`notebooks/03_antithetic_variance_reduction.ipynb`](notebooks/03_antithetic_variance_reduction.ipynb).
 The full method comparison is in
 [`notebooks/04_method_comparison.ipynb`](notebooks/04_method_comparison.ipynb).
+The explicit stability experiment is in
+[`notebooks/05_explicit_stability.ipynb`](notebooks/05_explicit_stability.ipynb).
 All notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
@@ -72,8 +79,8 @@ jupyter lab
 ```
 
 Open any notebook from the `notebooks/` folder and run all cells. Future
-notebooks will add explicit-scheme stability, accuracy-versus-runtime, Greek,
-and S&P 500 case-study analyses.
+notebooks will add accuracy-versus-runtime, Greek, and S&P 500 case-study
+analyses.
 
 ## Getting started
 
