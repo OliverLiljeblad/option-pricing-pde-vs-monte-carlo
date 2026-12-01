@@ -70,6 +70,11 @@ analytical Black-Scholes Greeks:
 
 ![Numerical Greeks](figures/numerical_greeks.png)
 
+The eighth visualization is an illustrative S&P 500 case study comparing
+prices, delta, and gamma:
+
+![SPX case study](figures/spx_case_study.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
 The convergence experiment is in
@@ -84,6 +89,8 @@ The accuracy-runtime experiment is in
 [`notebooks/06_accuracy_vs_runtime.ipynb`](notebooks/06_accuracy_vs_runtime.ipynb).
 The numerical Greeks experiment is in
 [`notebooks/07_numerical_greeks.ipynb`](notebooks/07_numerical_greeks.ipynb).
+The illustrative SPX case study is in
+[`notebooks/08_spx_case_study.ipynb`](notebooks/08_spx_case_study.ipynb).
 All notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
@@ -93,7 +100,7 @@ jupyter lab
 ```
 
 Open any notebook from the `notebooks/` folder and run all cells. The
-remaining planned analysis is the S&P 500 case study and final report.
+remaining work is to assemble the written report from the completed analyses.
 
 ## Getting started
 
