@@ -261,14 +261,63 @@ def solve_crank_nicolson(
 
     Returns
     -------
-    numpy.ndarray
-        The finite-difference solution on the asset-price and time grid.
+    float
+        The interpolated option price at the current asset price S.
 
     Notes
     -----
     Crank-Nicolson averages the explicit and implicit spatial operators,
     giving second-order accuracy in both space and time for smooth solutions.
     It discretizes V_t + r S V_S + 0.5 sigma^2 S^2 V_SS - r V = 0.
+    As with the implicit method, each time step requires a tridiagonal solve.
     """
-    raise NotImplementedError
+    upper_boundary = _validate_inputs(
+        S, K, T, sigma, n_space, n_time, option_type, S_max
+    )
+    if T == 0:
+        return float(max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0))
+
+    dt = T / n_time
+    asset_grid = np.linspace(0.0, upper_boundary, n_space + 1)
+    values = _payoff(asset_grid, K, option_type)
+    interior_indices = np.arange(1, n_space)
+    diffusion = sigma**2 * interior_indices**2
+    drift = r * interior_indices
+
+    generator_lower = 0.5 * (diffusion - drift)
+    generator_diagonal = -(diffusion + r)
+    generator_upper = 0.5 * (diffusion + drift)
+
+    # The left-hand matrix is I - dt/2 * L.
+    matrix_lower = -0.5 * dt * generator_lower
+    matrix_diagonal = 1.0 - 0.5 * dt * generator_diagonal
+    matrix_upper = -0.5 * dt * generator_upper
+    banded_matrix = np.zeros((3, n_space - 1))
+    banded_matrix[0, 1:] = matrix_upper[:-1]
+    banded_matrix[1, :] = matrix_diagonal
+    banded_matrix[2, :-1] = matrix_lower[1:]
+
+    # The right-hand matrix is I + dt/2 * L.
+    rhs_lower = 0.5 * dt * generator_lower
+    rhs_diagonal = 1.0 + 0.5 * dt * generator_diagonal
+    rhs_upper = 0.5 * dt * generator_upper
+
+    for time_index in range(1, n_time + 1):
+        tau = time_index * dt
+        boundary_left, boundary_right = _boundary_values(
+            tau, upper_boundary, K, r, option_type
+        )
+        right_hand_side = (
+            rhs_lower * values[:-2]
+            + rhs_diagonal * values[1:-1]
+            + rhs_upper * values[2:]
+        )
+        right_hand_side[0] -= matrix_lower[0] * boundary_left
+        right_hand_side[-1] -= matrix_upper[-1] * boundary_right
+        interior_values = solve_banded((1, 1), banded_matrix, right_hand_side)
+
+        values[1:-1] = interior_values
+        values[0], values[-1] = boundary_left, boundary_right
+
+    return float(np.interp(S, asset_grid, values))
 
