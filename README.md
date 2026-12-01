@@ -50,12 +50,19 @@ variates using the same total number of simulated paths:
 
 ![Antithetic variance reduction](figures/antithetic_variance_reduction.png)
 
+The fourth visualization compares all implemented pricing methods against the
+exact Black-Scholes benchmark:
+
+![Pricing method comparison](figures/method_comparison.png)
+
 The notebook that creates this figure is
 [`notebooks/01_monte_carlo_paths.ipynb`](notebooks/01_monte_carlo_paths.ipynb).
 The convergence experiment is in
 [`notebooks/02_monte_carlo_convergence.ipynb`](notebooks/02_monte_carlo_convergence.ipynb).
 The variance-reduction experiment is in
 [`notebooks/03_antithetic_variance_reduction.ipynb`](notebooks/03_antithetic_variance_reduction.ipynb).
+The full method comparison is in
+[`notebooks/04_method_comparison.ipynb`](notebooks/04_method_comparison.ipynb).
 All notebooks use fixed seeds so the examples are reproducible.
 
 To run the notebook locally:
@@ -65,7 +72,8 @@ jupyter lab
 ```
 
 Open any notebook from the `notebooks/` folder and run all cells. Future
-notebooks will add accuracy-versus-runtime and PDE visualizations.
+notebooks will add explicit-scheme stability, accuracy-versus-runtime, Greek,
+and S&P 500 case-study analyses.
 
 ## Getting started
 
