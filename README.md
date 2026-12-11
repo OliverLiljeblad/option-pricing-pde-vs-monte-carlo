@@ -126,15 +126,8 @@ This writes `results/pde_convergence.csv` and
 convergence rates for the explicit, implicit, and Crank–Nicolson schemes,
 along with the explicit-scheme stability number.
 
-To generate the current Word paper draft, run:
-
-```bash
-python scripts/generate_report.py
-```
-
-This writes
-`report/black_scholes_pde_final_paper.docx`, including the project
-figures, numerical results, mathematical derivation, and references.
+The completed Word paper is available at
+[`report/black_scholes_pde_final_paper.docx`](report/black_scholes_pde_final_paper.docx).
 
 For the main numerical comparison, run:
 
