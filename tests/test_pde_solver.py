@@ -3,7 +3,16 @@
 import pytest
 
 from optionpricing.black_scholes import call_price
-from optionpricing.pde_solver import solve_crank_nicolson, solve_explicit, solve_implicit
+from optionpricing.pde_solver import (
+    explicit_stability_limit,
+    explicit_stability_number,
+    solve_crank_nicolson,
+    solve_crank_nicolson_grid,
+    solve_explicit,
+    solve_explicit_grid,
+    solve_implicit,
+    solve_implicit_grid,
+)
 
 
 S = 100.0
@@ -128,3 +137,56 @@ def test_invalid_pde_inputs_raise_value_error() -> None:
         solve_explicit(S, K, T, r, sigma, n_space=10, n_time=10, S_max=S)
     with pytest.raises(ValueError):
         solve_explicit(S, K, T, r, sigma, n_space=10, n_time=10, option_type="stock")
+
+
+def test_explicit_grid_contains_terminal_and_current_time_slices() -> None:
+    """Verify the grid API exposes the full PDE solution."""
+    solution = solve_explicit_grid(
+        K,
+        T,
+        r,
+        sigma,
+        n_space=20,
+        n_time=100,
+        S_max=200.0,
+    )
+
+    assert solution.values.shape == (21, 101)
+    assert solution.asset_grid[0] == pytest.approx(0.0)
+    assert solution.asset_grid[-1] == pytest.approx(200.0)
+    assert solution.time_grid[0] == pytest.approx(T)
+    assert solution.time_grid[-1] == pytest.approx(0.0)
+    assert solution.values[10, 0] == pytest.approx(0.0)
+    assert solution.interpolate(S) == pytest.approx(
+        solve_explicit(S, K, T, r, sigma, 20, 100, S_max=200.0)
+    )
+
+
+def test_explicit_stability_diagnostics_are_consistent() -> None:
+    """Verify the stability number and conservative time-step limit."""
+    stability_number = explicit_stability_number(T, r, sigma, 100, 1_000)
+    minimum_steps = explicit_stability_limit(T, r, sigma, 100)
+
+    assert stability_number <= 1.0
+    assert explicit_stability_number(T, r, sigma, 100, minimum_steps) <= 1.0
+    if minimum_steps > 1:
+        assert explicit_stability_number(T, r, sigma, 100, minimum_steps - 1) > 1.0
+
+
+@pytest.mark.parametrize(
+    ("solver", "method"),
+    [
+        (solve_implicit_grid, "implicit"),
+        (solve_crank_nicolson_grid, "crank-nicolson"),
+    ],
+)
+def test_implicit_grid_methods_match_scalar_solvers(solver, method: str) -> None:
+    """Verify full-grid methods agree with the established scalar APIs."""
+    solution = solver(K, T, r, sigma, 40, 100, S_max=200.0)
+    scalar_solver = solve_implicit if method == "implicit" else solve_crank_nicolson
+
+    assert solution.values.shape == (41, 101)
+    assert solution.method == method
+    assert solution.interpolate(S) == pytest.approx(
+        scalar_solver(S, K, T, r, sigma, 40, 100, S_max=200.0)
+    )
