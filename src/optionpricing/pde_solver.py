@@ -343,7 +343,7 @@ def solve_explicit(
 
     Returns
     -------
-    numpy.ndarray
+    float
         The interpolated option price at the current asset price S.
 
     Notes
@@ -354,40 +354,18 @@ def solve_explicit(
     The asset domain is [0, S_max], with S_max defaulting to the larger of
     2K and 2S. The grid is uniform in the asset price and time.
     """
-    upper_boundary = _validate_inputs(
-        S, K, T, sigma, n_space, n_time, option_type, S_max
+    effective_s_max = max(2.0 * K, 2.0 * S) if S_max is None else S_max
+    solution = solve_explicit_grid(
+        K,
+        T,
+        r,
+        sigma,
+        n_space,
+        n_time,
+        option_type,
+        effective_s_max,
     )
-    if T == 0:
-        return float(max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0))
-
-    dt = T / n_time
-    asset_grid = np.linspace(0.0, upper_boundary, n_space + 1)
-    values = _payoff(asset_grid, K, option_type)
-
-    # Work backward from maturity. At each step, the new values use only
-    # values from the later time level, so no linear system is required.
-    for time_index in range(1, n_time + 1):
-        tau = time_index * dt
-        previous_values = values
-        values = previous_values.copy()
-        interior_indices = np.arange(1, n_space)
-
-        diffusion = sigma**2 * interior_indices**2
-        drift = r * interior_indices
-        lower = 0.5 * dt * (diffusion - drift)
-        middle = 1.0 - dt * (diffusion + r)
-        upper = 0.5 * dt * (diffusion + drift)
-
-        values[1:-1] = (
-            lower * previous_values[:-2]
-            + middle * previous_values[1:-1]
-            + upper * previous_values[2:]
-        )
-        values[0], values[-1] = _boundary_values(
-            tau, upper_boundary, K, r, option_type
-        )
-
-    return float(np.interp(S, asset_grid, values))
+    return solution.interpolate(S)
 
 
 def solve_implicit(
@@ -434,44 +412,18 @@ def solve_implicit(
     Unlike the explicit method, it is stable for large time steps, although
     accuracy still depends on the spatial and temporal grid resolutions.
     """
-    upper_boundary = _validate_inputs(
-        S, K, T, sigma, n_space, n_time, option_type, S_max
+    effective_s_max = max(2.0 * K, 2.0 * S) if S_max is None else S_max
+    solution = solve_implicit_grid(
+        K,
+        T,
+        r,
+        sigma,
+        n_space,
+        n_time,
+        option_type,
+        effective_s_max,
     )
-    if T == 0:
-        return float(max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0))
-
-    dt = T / n_time
-    asset_grid = np.linspace(0.0, upper_boundary, n_space + 1)
-    values = _payoff(asset_grid, K, option_type)
-    interior_indices = np.arange(1, n_space)
-    diffusion = sigma**2 * interior_indices**2
-    drift = r * interior_indices
-
-    lower = -0.5 * dt * (diffusion - drift)
-    diagonal = 1.0 + dt * (diffusion + r)
-    upper = -0.5 * dt * (diffusion + drift)
-
-    # solve_banded stores the three diagonals as:
-    # [upper diagonal, main diagonal, lower diagonal].
-    banded_matrix = np.zeros((3, n_space - 1))
-    banded_matrix[0, 1:] = upper[:-1]
-    banded_matrix[1, :] = diagonal
-    banded_matrix[2, :-1] = lower[1:]
-
-    for time_index in range(1, n_time + 1):
-        tau = time_index * dt
-        boundary_left, boundary_right = _boundary_values(
-            tau, upper_boundary, K, r, option_type
-        )
-        right_hand_side = values[1:-1].copy()
-        right_hand_side[0] -= lower[0] * boundary_left
-        right_hand_side[-1] -= upper[-1] * boundary_right
-        interior_values = solve_banded((1, 1), banded_matrix, right_hand_side)
-
-        values[1:-1] = interior_values
-        values[0], values[-1] = boundary_left, boundary_right
-
-    return float(np.interp(S, asset_grid, values))
+    return solution.interpolate(S)
 
 
 def solve_crank_nicolson(
@@ -518,53 +470,16 @@ def solve_crank_nicolson(
     It discretizes V_t + r S V_S + 0.5 sigma^2 S^2 V_SS - r V = 0.
     As with the implicit method, each time step requires a tridiagonal solve.
     """
-    upper_boundary = _validate_inputs(
-        S, K, T, sigma, n_space, n_time, option_type, S_max
+    effective_s_max = max(2.0 * K, 2.0 * S) if S_max is None else S_max
+    solution = solve_crank_nicolson_grid(
+        K,
+        T,
+        r,
+        sigma,
+        n_space,
+        n_time,
+        option_type,
+        effective_s_max,
     )
-    if T == 0:
-        return float(max(S - K, 0.0) if option_type == "call" else max(K - S, 0.0))
-
-    dt = T / n_time
-    asset_grid = np.linspace(0.0, upper_boundary, n_space + 1)
-    values = _payoff(asset_grid, K, option_type)
-    interior_indices = np.arange(1, n_space)
-    diffusion = sigma**2 * interior_indices**2
-    drift = r * interior_indices
-
-    generator_lower = 0.5 * (diffusion - drift)
-    generator_diagonal = -(diffusion + r)
-    generator_upper = 0.5 * (diffusion + drift)
-
-    # The left-hand matrix is I - dt/2 * L.
-    matrix_lower = -0.5 * dt * generator_lower
-    matrix_diagonal = 1.0 - 0.5 * dt * generator_diagonal
-    matrix_upper = -0.5 * dt * generator_upper
-    banded_matrix = np.zeros((3, n_space - 1))
-    banded_matrix[0, 1:] = matrix_upper[:-1]
-    banded_matrix[1, :] = matrix_diagonal
-    banded_matrix[2, :-1] = matrix_lower[1:]
-
-    # The right-hand matrix is I + dt/2 * L.
-    rhs_lower = 0.5 * dt * generator_lower
-    rhs_diagonal = 1.0 + 0.5 * dt * generator_diagonal
-    rhs_upper = 0.5 * dt * generator_upper
-
-    for time_index in range(1, n_time + 1):
-        tau = time_index * dt
-        boundary_left, boundary_right = _boundary_values(
-            tau, upper_boundary, K, r, option_type
-        )
-        right_hand_side = (
-            rhs_lower * values[:-2]
-            + rhs_diagonal * values[1:-1]
-            + rhs_upper * values[2:]
-        )
-        right_hand_side[0] -= matrix_lower[0] * boundary_left
-        right_hand_side[-1] -= matrix_upper[-1] * boundary_right
-        interior_values = solve_banded((1, 1), banded_matrix, right_hand_side)
-
-        values[1:-1] = interior_values
-        values[0], values[-1] = boundary_left, boundary_right
-
-    return float(np.interp(S, asset_grid, values))
+    return solution.interpolate(S)
 

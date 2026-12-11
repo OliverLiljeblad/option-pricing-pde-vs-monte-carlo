@@ -1,6 +1,18 @@
 """Monte Carlo simulation interfaces for geometric Brownian motion."""
 
+from dataclasses import dataclass
+
 import numpy as np
+from scipy.stats import norm
+
+
+@dataclass(frozen=True)
+class MonteCarloEstimate:
+    """Monte Carlo price estimate with a normal-approximation confidence interval."""
+
+    price: float
+    standard_error: float
+    confidence_interval: tuple[float, float]
 
 
 def _validate_simulation_inputs(
@@ -184,25 +196,70 @@ def price_call_monte_carlo(
     payoff. With antithetic variates, paired terminal payoffs are averaged
     before the sample mean is taken.
     """
+    return estimate_call_monte_carlo(
+        S,
+        K,
+        T,
+        r,
+        sigma,
+        n_steps,
+        n_paths,
+        seed=seed,
+        antithetic=antithetic,
+    ).price
+
+
+def estimate_call_monte_carlo(
+    S: float,
+    K: float,
+    T: float,
+    r: float,
+    sigma: float,
+    n_steps: int,
+    n_paths: int,
+    seed: int | None = None,
+    antithetic: bool = True,
+    confidence_level: float = 0.95,
+) -> MonteCarloEstimate:
+    """Estimate a call price, standard error, and normal confidence interval.
+
+    The standard error is computed from the discounted payoff observations.
+    With antithetic variates, each paired payoff average is one observation,
+    so the reported uncertainty is based on the number of independent pairs.
+    """
     if K <= 0:
         raise ValueError("K must be positive.")
+    if not 0.0 < confidence_level < 1.0:
+        raise ValueError("confidence_level must be between 0 and 1.")
+    if n_paths < 2:
+        raise ValueError("n_paths must be at least 2 for uncertainty estimates.")
     _validate_simulation_inputs(S, T, sigma, n_steps, n_paths)
 
     if T == 0:
-        return max(S - K, 0.0)
+        price = max(S - K, 0.0)
+        return MonteCarloEstimate(price, 0.0, (price, price))
 
     discount_factor = np.exp(-r * T)
     if antithetic:
         paths, antithetic_paths = simulate_antithetic_paths(
             S, T, r, sigma, n_steps, n_paths, seed
         )
-        payoffs = 0.5 * (
+        discounted_payoffs = discount_factor * 0.5 * (
             np.maximum(paths[:, -1] - K, 0.0)
             + np.maximum(antithetic_paths[:, -1] - K, 0.0)
         )
     else:
         paths = simulate_euler_maruyama(S, T, r, sigma, n_steps, n_paths, seed)
-        payoffs = np.maximum(paths[:, -1] - K, 0.0)
+        discounted_payoffs = discount_factor * np.maximum(paths[:, -1] - K, 0.0)
 
-    return float(discount_factor * np.mean(payoffs))
+    price = float(np.mean(discounted_payoffs))
+    standard_error = float(np.std(discounted_payoffs, ddof=1) / np.sqrt(n_paths))
+
+    normal_multiplier = float(norm.ppf(0.5 + confidence_level / 2.0))
+    margin = normal_multiplier * standard_error
+    return MonteCarloEstimate(
+        price,
+        standard_error,
+        (price - margin, price + margin),
+    )
 
