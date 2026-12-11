@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 *.egg-info/
+.DS_Store
 .venv/
 venv/
 build/
@@ -16,4 +17,6 @@ figures/*.csv
 figures/*.npy
 report/*
 !report/.gitkeep
+!report/*.docx
+report/~$*
 

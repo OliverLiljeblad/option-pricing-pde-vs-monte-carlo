@@ -19,7 +19,9 @@ The following work is complete:
 - Full PDE solution grids for all three finite-difference schemes
 - Explicit stability diagnostics
 - Reproducible PDE convergence and stability experiment
+- Full PDE solution-surface visualization
 - Reproducible PDE-versus-Monte-Carlo benchmark
+- Word final paper with references, figures, page numbers, and table of contents
 - Unit tests for all implemented numerical methods
 - GitHub Actions testing with Python 3.11
 - Nine reproducible analysis notebooks and saved figures
@@ -87,7 +89,9 @@ compare against historical option bid/ask prices.
 
 ## Where to continue
 
-The next major work should be writing the course report in `report/`. Include:
+The paper is generated at
+`report/black_scholes_pde_final_paper.docx`. Before submission, read it once
+in Word and update the table of contents if prompted. Include or preserve:
 
 - Geometric Brownian motion and Black-Scholes assumptions
 - Black-Scholes PDE
