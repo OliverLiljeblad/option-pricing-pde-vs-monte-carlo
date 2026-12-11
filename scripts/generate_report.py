@@ -2,13 +2,18 @@
 
 from io import BytesIO
 from pathlib import Path
+import re
 
 import matplotlib
 import pandas as pd
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import (
+    WD_ALIGN_PARAGRAPH,
+    WD_TAB_ALIGNMENT,
+    WD_TAB_LEADER,
+)
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt
@@ -22,6 +27,7 @@ REPORT = ROOT / "report"
 FIGURES = ROOT / "figures"
 RESULTS = ROOT / "results"
 OUTPUT = REPORT / "black_scholes_pde_final_paper.docx"
+_BOOKMARK_ID = 0
 
 RESOURCE_GROUPS = {
     "Source modules": [
@@ -69,7 +75,21 @@ RESOURCE_GROUPS = {
 
 
 def add_paragraph(document, text: str, style: str | None = None) -> None:
-    document.add_paragraph(text, style=style)
+    paragraph = document.add_paragraph(text, style=style)
+    if style == "Heading 1":
+        global _BOOKMARK_ID
+        _BOOKMARK_ID += 1
+        bookmark_name = (
+            "heading_"
+            + re.sub(r"[^A-Za-z0-9_]", "_", text.lower()).strip("_")[:35]
+        )
+        bookmark_start = OxmlElement("w:bookmarkStart")
+        bookmark_start.set(qn("w:id"), str(_BOOKMARK_ID))
+        bookmark_start.set(qn("w:name"), bookmark_name)
+        bookmark_end = OxmlElement("w:bookmarkEnd")
+        bookmark_end.set(qn("w:id"), str(_BOOKMARK_ID))
+        paragraph._p.insert(0, bookmark_start)
+        paragraph._p.append(bookmark_end)
 
 
 def add_equation(document, latex: str) -> None:
@@ -129,7 +149,7 @@ def add_page_number(paragraph) -> None:
 
 
 def add_table_of_contents(document) -> None:
-    """Insert one clean, visible contents list."""
+    """Insert a linked contents list with dynamic page-number fields."""
     entries = [
         "Abstract",
         "1. Introduction",
@@ -151,11 +171,26 @@ def add_table_of_contents(document) -> None:
         paragraph.paragraph_format.left_indent = Inches(0.35)
         paragraph.paragraph_format.space_after = Pt(3)
         paragraph.paragraph_format.right_indent = Inches(0.35)
+        paragraph.paragraph_format.tab_stops.add_tab_stop(
+            Inches(6.3),
+            WD_TAB_ALIGNMENT.RIGHT,
+            WD_TAB_LEADER.DOTS,
+        )
         run = paragraph.add_run(title)
         run.font.size = Pt(11)
-        leader = paragraph.add_run(" " + "." * max(8, 58 - len(title)))
-        leader.font.size = Pt(10)
-        leader.font.color.rgb = None
+        paragraph.add_run("\t")
+        bookmark_name = (
+            "heading_"
+            + re.sub(r"[^A-Za-z0-9_]", "_", title.lower()).strip("_")[:35]
+        )
+        field = OxmlElement("w:fldSimple")
+        field.set(qn("w:instr"), f"PAGEREF {bookmark_name} \\h")
+        result = OxmlElement("w:r")
+        result_text = OxmlElement("w:t")
+        result_text.text = "1"
+        result.append(result_text)
+        field.append(result)
+        paragraph._p.append(field)
 
 
 def configure_page_numbers(document: Document) -> None:
@@ -168,6 +203,9 @@ def configure_page_numbers(document: Document) -> None:
         run = paragraph.add_run("Black–Scholes PDE Project  |  Page ")
         run.font.size = Pt(9)
         add_page_number(paragraph)
+    update_fields = OxmlElement("w:updateFields")
+    update_fields.set(qn("w:val"), "true")
+    document.settings._element.append(update_fields)
 
 
 def verify_resources() -> None:
