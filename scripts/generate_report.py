@@ -129,7 +129,7 @@ def add_page_number(paragraph) -> None:
 
 
 def add_table_of_contents(document) -> None:
-    """Insert a visible contents list and an optional Word TOC field."""
+    """Insert one clean, visible contents list."""
     entries = [
         "Abstract",
         "1. Introduction",
@@ -150,21 +150,12 @@ def add_table_of_contents(document) -> None:
         paragraph = document.add_paragraph()
         paragraph.paragraph_format.left_indent = Inches(0.35)
         paragraph.paragraph_format.space_after = Pt(3)
+        paragraph.paragraph_format.right_indent = Inches(0.35)
         run = paragraph.add_run(title)
         run.font.size = Pt(11)
-    paragraph = document.add_paragraph()
-    field = OxmlElement("w:fldSimple")
-    field.set(qn("w:instr"), 'TOC \\o "1-3" \\h \\z \\u')
-    paragraph._p.append(field)
-    note = document.add_paragraph()
-    note.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = note.add_run(
-        "The visible contents list is included for compatibility. "
-        "To replace it with Word-generated page numbers, right-click the "
-        "field below and select “Update Field”."
-    )
-    run.italic = True
-    run.font.size = Pt(9)
+        leader = paragraph.add_run(" " + "." * max(8, 58 - len(title)))
+        leader.font.size = Pt(10)
+        leader.font.color.rgb = None
 
 
 def configure_page_numbers(document: Document) -> None:
