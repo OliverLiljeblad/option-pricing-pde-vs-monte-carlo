@@ -2,18 +2,13 @@
 
 from io import BytesIO
 from pathlib import Path
-import re
 
 import matplotlib
 import pandas as pd
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import (
-    WD_ALIGN_PARAGRAPH,
-    WD_TAB_ALIGNMENT,
-    WD_TAB_LEADER,
-)
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt
@@ -27,7 +22,6 @@ REPORT = ROOT / "report"
 FIGURES = ROOT / "figures"
 RESULTS = ROOT / "results"
 OUTPUT = REPORT / "black_scholes_pde_final_paper.docx"
-_BOOKMARK_ID = 0
 
 RESOURCE_GROUPS = {
     "Source modules": [
@@ -75,21 +69,7 @@ RESOURCE_GROUPS = {
 
 
 def add_paragraph(document, text: str, style: str | None = None) -> None:
-    paragraph = document.add_paragraph(text, style=style)
-    if style == "Heading 1":
-        global _BOOKMARK_ID
-        _BOOKMARK_ID += 1
-        bookmark_name = (
-            "heading_"
-            + re.sub(r"[^A-Za-z0-9_]", "_", text.lower()).strip("_")[:35]
-        )
-        bookmark_start = OxmlElement("w:bookmarkStart")
-        bookmark_start.set(qn("w:id"), str(_BOOKMARK_ID))
-        bookmark_start.set(qn("w:name"), bookmark_name)
-        bookmark_end = OxmlElement("w:bookmarkEnd")
-        bookmark_end.set(qn("w:id"), str(_BOOKMARK_ID))
-        paragraph._p.insert(0, bookmark_start)
-        paragraph._p.append(bookmark_end)
+    document.add_paragraph(text, style=style)
 
 
 def add_equation(document, latex: str) -> None:
@@ -149,48 +129,17 @@ def add_page_number(paragraph) -> None:
 
 
 def add_table_of_contents(document) -> None:
-    """Insert a linked contents list with dynamic page-number fields."""
-    entries = [
-        "Abstract",
-        "1. Introduction",
-        "2. Financial and Mathematical Model",
-        "3. Derivation of the Black–Scholes PDE",
-        "4. Finite-Difference Methods",
-        "5. Stability and Convergence",
-        "6. Monte Carlo and the Feynman–Kac Connection",
-        "7. Greeks and Quantitative Interpretation",
-        "8. S&P 500 Case Study",
-        "9. Limitations and Extensions",
-        "10. Conclusion",
-        "References",
-        "Appendix A. Project Resources",
-        "Appendix B. Reproducibility",
-    ]
-    for title in entries:
-        paragraph = document.add_paragraph()
-        paragraph.paragraph_format.left_indent = Inches(0.35)
-        paragraph.paragraph_format.space_after = Pt(3)
-        paragraph.paragraph_format.right_indent = Inches(0.35)
-        paragraph.paragraph_format.tab_stops.add_tab_stop(
-            Inches(6.3),
-            WD_TAB_ALIGNMENT.RIGHT,
-            WD_TAB_LEADER.DOTS,
-        )
-        run = paragraph.add_run(title)
-        run.font.size = Pt(11)
-        paragraph.add_run("\t")
-        bookmark_name = (
-            "heading_"
-            + re.sub(r"[^A-Za-z0-9_]", "_", title.lower()).strip("_")[:35]
-        )
-        field = OxmlElement("w:fldSimple")
-        field.set(qn("w:instr"), f"PAGEREF {bookmark_name} \\h")
-        result = OxmlElement("w:r")
-        result_text = OxmlElement("w:t")
-        result_text.text = "1"
-        result.append(result_text)
-        field.append(result)
-        paragraph._p.append(field)
+    """Insert the standard Word table-of-contents field."""
+    paragraph = document.add_paragraph()
+    field = OxmlElement("w:fldSimple")
+    field.set(qn("w:instr"), 'TOC \\o "1-3" \\h \\z \\u')
+    field.set(qn("w:dirty"), "true")
+    paragraph._p.append(field)
+    note = document.add_paragraph()
+    note.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    run = note.add_run("If needed, right-click the table and choose “Update Field”.")
+    run.italic = True
+    run.font.size = Pt(9)
 
 
 def configure_page_numbers(document: Document) -> None:
