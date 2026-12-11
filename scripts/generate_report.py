@@ -520,9 +520,65 @@ def build_document() -> Document:
         "The project uses a uniform asset grid S_j = jΔS and a uniform "
         "time-to-maturity grid τ_n = nΔt. The continuous derivatives are replaced by "
         "Taylor-based difference quotients. The method starts from the payoff "
-        "at maturity and marches backward to the current time."
+        "at maturity and marches backward in calendar time, which is equivalent "
+        "to marching forward in time to maturity."
     )
-    add_paragraph(document, "4.1 Explicit scheme", "Heading 2")
+    add_paragraph(document, "4.1 Time-to-maturity formulation", "Heading 2")
+    add_paragraph(
+        document,
+        "For computation it is convenient to replace calendar time t with time "
+        "to maturity τ = T − t. Define u(S,τ) = V(S,T − τ). Since "
+        "V_t = −u_τ, the Black–Scholes PDE becomes a forward evolution equation "
+        "in τ with the known payoff as its initial condition:",
+    )
+    add_equation(
+        document,
+        r"u_\tau=\frac{1}{2}\sigma^2S^2u_{SS}+rS u_S-r u",
+    )
+    add_equation(
+        document,
+        r"u(S,0)=\mathrm{payoff}(S),\qquad 0\leq S\leq S_{\max}",
+    )
+    add_paragraph(
+        document,
+        "This change of variable is the reason the numerical code can initialize "
+        "the first time slice with the payoff and then advance through increasing "
+        "values of τ. The final slice at τ = T is the option value at the current "
+        "time."
+    )
+    add_paragraph(document, "4.2 Difference stencils", "Heading 2")
+    add_paragraph(
+        document,
+        "Let S_j = jΔS and τ_n = nΔτ, and write U_j^n for the numerical "
+        "approximation to u(S_j,τ_n). Taylor expansion gives the centered "
+        "approximations for the first and second asset derivatives:",
+    )
+    add_equation(
+        document,
+        r"u_S(S_j,\tau_n)\approx\frac{U_{j+1}^n-U_{j-1}^n}{2\Delta S}",
+    )
+    add_equation(
+        document,
+        r"u_{SS}(S_j,\tau_n)\approx\frac{U_{j+1}^n-2U_j^n+U_{j-1}^n}{(\Delta S)^2}",
+    )
+    add_paragraph(
+        document,
+        "The centered first-derivative approximation has truncation error "
+        "O((ΔS)^2), and the centered second-derivative approximation also has "
+        "error O((ΔS)^2). For the time derivative, a forward difference in τ "
+        "has error O(Δτ):",
+    )
+    add_equation(
+        document,
+        r"u_\tau(S_j,\tau_n)\approx\frac{U_j^{n+1}-U_j^n}{\Delta\tau}",
+    )
+    add_paragraph(
+        document,
+        "At the two asset boundaries the PDE stencil is not applied. Instead, "
+        "the numerical values are set from the asymptotic call or put boundary "
+        "conditions described in Section 3.2."
+    )
+    add_paragraph(document, "4.3 Explicit scheme", "Heading 2")
     add_paragraph(
         document,
         "The explicit method computes the next earlier-time value directly from "
@@ -535,13 +591,24 @@ def build_document() -> Document:
     )
     add_paragraph(
         document,
+        "Substitution of the stencils into the time-to-maturity PDE gives the "
+        "coefficients used by the implementation:",
+    )
+    add_equation(
+        document,
+        r"a_j=\frac{\Delta\tau}{2}\left(\sigma^2j^2-rj\right),\quad"
+        r"b_j=1-\Delta\tau\left(\sigma^2j^2+r\right),\quad"
+        r"c_j=\frac{\Delta\tau}{2}\left(\sigma^2j^2+rj\right)",
+    )
+    add_paragraph(
+        document,
         "This method is simple and inexpensive per time step, but it is "
         "conditionally stable. If Δt is too large relative to the spatial grid "
         "size and volatility, numerical oscillations or explosive values can "
         "appear."
     )
 
-    add_paragraph(document, "4.2 Implicit scheme", "Heading 2")
+    add_paragraph(document, "4.4 Implicit scheme", "Heading 2")
     add_paragraph(
         document,
         "The implicit method evaluates the spatial operator at the new time "
@@ -550,8 +617,20 @@ def build_document() -> Document:
         "the explicit method and permits larger time steps, although stability "
         "does not guarantee accuracy."
     )
+    add_equation(
+        document,
+        r"\left(I-\Delta\tau L_h\right)U^{n+1}=U^n+\mathrm{boundary\ terms}",
+    )
+    add_paragraph(
+        document,
+        "Here L_h is the tridiagonal finite-difference approximation to the "
+        "spatial differential operator. The diagonal entries are positive and "
+        "the off-diagonal entries are nonzero only for neighboring asset grid "
+        "points, so each step is solved efficiently with a banded tridiagonal "
+        "linear-system algorithm."
+    )
 
-    add_paragraph(document, "4.3 Crank–Nicolson scheme", "Heading 2")
+    add_paragraph(document, "4.5 Crank–Nicolson scheme", "Heading 2")
     add_paragraph(
         document,
         "Crank–Nicolson averages the explicit and implicit spatial operators. "
@@ -560,6 +639,20 @@ def build_document() -> Document:
         "means that the ideal asymptotic rate may not appear on the coarsest "
         "grids. The project records observed rates rather than assuming that "
         "the theoretical rate must hold at every resolution."
+    )
+    add_equation(
+        document,
+        r"\left(I-\frac{\Delta\tau}{2}L_h\right)U^{n+1}"
+        r"=\left(I+\frac{\Delta\tau}{2}L_h\right)U^n"
+        r"+\mathrm{boundary\ terms}",
+    )
+    add_paragraph(
+        document,
+        "The method is attractive because it combines the accuracy of a "
+        "centered time discretization with the robustness of an implicit solve. "
+        "The payoff kink means that the smooth-solution second-order theory must "
+        "be interpreted carefully. In particular, oscillations or reduced "
+        "observed rates can appear near the strike on coarse time grids."
     )
     add_figure(
         document,
@@ -576,12 +669,22 @@ def build_document() -> Document:
     add_paragraph(document, "5.1 Explicit stability", "Heading 2")
     add_paragraph(
         document,
-        "For the explicit implementation, the project computes a conservative "
-        "stability number based on the largest interior grid index. The "
-        "convergence experiment uses a stability number near 0.5, below the "
-        "sufficient limit of 1 used by the implementation. This is deliberately "
-        "conservative: the goal is to study accuracy on stable grids rather "
-        "than to operate at the edge of numerical failure."
+        "For the explicit update to behave like a weighted average, the "
+        "coefficients should remain nonnegative. In particular, a sufficient "
+        "upper-bound condition is:",
+    )
+    add_equation(
+        document,
+        r"\Delta\tau\left(\sigma^2j_{\max}^2+|r|j_{\max}\right)\leq 1",
+    )
+    add_paragraph(
+        document,
+        "The implementation evaluates this quantity at the largest interior "
+        "index j_max = N_S − 1 and calls it the explicit stability number. "
+        "The convergence experiment uses a value near 0.5, below the sufficient "
+        "limit of 1. This is deliberately conservative: the goal is to study "
+        "accuracy on stable grids rather than operate at the edge of numerical "
+        "failure."
     )
     add_paragraph(
         document,
@@ -589,8 +692,26 @@ def build_document() -> Document:
         "stable calculation can still be inaccurate because of a coarse spatial "
         "grid, a coarse time grid, interpolation, or an inadequate S_max."
     )
+    add_paragraph(document, "5.2 Consistency and convergence", "Heading 2")
+    add_paragraph(
+        document,
+        "Consistency means that the finite-difference equations approach the "
+        "continuous PDE as ΔS and Δτ approach zero. The centered spatial "
+        "stencils are second-order in ΔS, while the forward-Euler time step used "
+        "by the explicit method is first-order in Δτ. The implicit method is "
+        "also first-order in time. Crank–Nicolson is formally second-order in "
+        "time for a sufficiently smooth solution."
+    )
+    add_paragraph(
+        document,
+        "For a stable and consistent linear finite-difference scheme, the "
+        "Lax equivalence principle motivates convergence: the grid solution "
+        "should approach the PDE solution as the mesh is refined. In this "
+        "project the analytical Black–Scholes formula supplies a reference "
+        "solution, so the numerical error can be measured directly."
+    )
 
-    add_paragraph(document, "5.2 Convergence results", "Heading 2")
+    add_paragraph(document, "5.3 Convergence results", "Heading 2")
     convergence = pd.read_csv(RESULTS / "pde_convergence.csv")
     rows = []
     for method in ("Explicit", "Implicit", "Crank-Nicolson"):
